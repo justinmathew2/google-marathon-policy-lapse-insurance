@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Insurance Policy Lapse Prediction</title>
+</head>
+<body>
+  <h2>Insurance Policy Lapse Risk Prediction</h2>
+  <form id="predictForm">
+    AGE: <input type="number" id="AGE" value="45"><br>
+    AD_BUILDINGS: <input type="number" id="AD_BUILDINGS" value="0"><br>
+    AD_CONTENTS: <input type="number" id="AD_CONTENTS" value="1"><br>
+    BUILDING_AGE: <input type="number" id="BUILDING_AGE" value="15"><br>
+    COVERAGE_TYPE: <input type="number" id="COVERAGE_TYPE" value="1"><br>
+    NUMBER_OF_CLAIMS: <input type="number" id="NUMBER_OF_CLAIMS" value="2"><br>
+    PROPERTY_VALUE: <input type="number" id="PROPERTY_VALUE" value="200000"><br>
+    SMOKE_DETECTORS: <input type="number" id="SMOKE_DETECTORS" value="1"><br>
+    <!-- Add other fields similarly -->
+
+    <button type="button" onclick="submitPrediction()">Predict</button>
+  </form>
+
+  <h3>Result</h3>
+  <div id="result"></div>
+
+  <script>
+    function generateSummary(expl, prediction, riskScore) {
+      // Convert explanation object keys to array of {feature, importance}
+      let features = Object.entries(expl).map(([feature, vals]) => {
+        return { 
+          feature, 
+          importance: Math.max(Math.abs(vals[0]), Math.abs(vals[1])) 
+        };
+      });
+
+      // Sort features by importance (descending)
+      features.sort((a, b) => b.importance - a.importance);
+
+      // Get top 3 features
+      let topFeatures = features.slice(0, 3).map(f => f.feature);
+
+      return `The model predicts this policy is ${prediction === 1 ? "likely to lapse" : "likely to stay active"}. ` +
+             `Key factors influencing this prediction include features such as ${topFeatures.join(", ")}. ` +
+             `This helps explain the risk score of ${riskScore.toFixed(3)}.`;
+    }
+
+    async function submitPrediction() {
+      let inputData = {
+        AGE: parseInt(document.getElementById('AGE').value),
+        AD_BUILDINGS: parseInt(document.getElementById('AD_BUILDINGS').value),
+        AD_CONTENTS: parseInt(document.getElementById('AD_CONTENTS').value),
+        BUILDING_AGE: parseInt(document.getElementById('BUILDING_AGE').value),
+        COVERAGE_TYPE: parseInt(document.getElementById('COVERAGE_TYPE').value),
+        NUMBER_OF_CLAIMS: parseInt(document.getElementById('NUMBER_OF_CLAIMS').value),
+        PROPERTY_VALUE: parseInt(document.getElementById('PROPERTY_VALUE').value),
+        SMOKE_DETECTORS: parseInt(document.getElementById('SMOKE_DETECTORS').value),
+        // Add other fields similarly with defaults if needed
+      };
+
+      try {
+        let response = await fetch('https://policy-lapse-api-81025728058.europe-west1.run.app/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(inputData)
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        let data = await response.json();
+
+        let summary = generateSummary(data.explanation, data.prediction, data.risk_score);
+
+        document.getElementById('result').innerHTML =
+          `<strong>${summary}</strong><br>` +
+          `Prediction: ${data.prediction}<br>` +
+          `Risk Score: ${data.risk_score.toFixed(3)}<br>` +
+          `Explanation: <pre>${JSON.stringify(data.explanation, null, 2)}</pre>`;
+
+      } catch (error) {
+        alert('Error: ' + error);
+      }
+    }
+  </script>
+</body>
+</html>
