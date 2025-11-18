@@ -21,7 +21,14 @@
 
   <h3>Result</h3>
   <div id="result"></div>
-
+  <script src="https://www.gstatic.com/dialogflow-console/fast/messenger/bootstrap.js?v=1"></script>
+<df-messenger
+  intent="WELCOME"
+  chat-title="PolicyLapseBot"
+  agent-id="ee719d55-2447-4f85-a250-b4d070c0bfa0"
+  language-code="en"
+></df-messenger>
+	
   <script>
     function generateSummary(expl, prediction, riskScore) {
       // Convert explanation object keys to array of {feature, importance}
